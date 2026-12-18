@@ -9,6 +9,8 @@
 
 body {
   margin: 0;
+  padding: env(safe-area-inset-top, 0) env(safe-area-inset-right, 0) env(safe-area-inset-bottom, 0)
+    env(safe-area-inset-left, 0);
   min-height: 100vh;
   display: flex;
   align-items: center;
@@ -115,4 +117,37 @@ canvas {
    ファイル内で後方に定義する。 */
 #clear-overlay:not([hidden]) {
   display: flex;
+}
+#morse-stage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 16px;
+  text-align: center;
+}
+
+#morse-led {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: #1e293b;
+  border: 2px solid #50c8ff;
+}
+
+#morse-led.on {
+  background: #facc15;
+  box-shadow: 0 0 24px #facc15;
+}
+
+#morse-key {
+  padding: 20px 28px;
+  border-radius: 999px;
+  border: none;
+  background: #50c8ff;
+  color: #05060f;
+  font-size: 1rem;
+  font-weight: bold;
+  touch-action: none;
+  user-select: none;
 }
