@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { classifyPress, decodeCode, encodeChar, judgeAnswer } from '../sim/morse.js'
+import { MORSE_CODE, classifyPress, decodeCode, encodeChar, judgeAnswer } from '../sim/morse.js'
 
 describe('classifyPress', () => {
   it('短いタップは短点、長押しは長点になる', () => {
@@ -30,6 +30,23 @@ describe('encodeChar / decodeCode', () => {
     expect(encodeChar('AB')).toBeNull()
     expect(decodeCode('.-.-.-')).toBeNull()
     expect(decodeCode('')).toBeNull()
+  })
+})
+
+describe('MORSE_CODE（符号表）', () => {
+  it('英字26文字と数字10文字が揃い、符号が重複しない', () => {
+    const chars = Object.keys(MORSE_CODE)
+    expect(chars).toHaveLength(36)
+    expect(chars).toEqual(expect.arrayContaining([...'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789']))
+    const codes = Object.values(MORSE_CODE)
+    expect(new Set(codes).size).toBe(codes.length)
+    for (const code of codes) expect(code).toMatch(/^[.-]+$/)
+  })
+
+  it('全文字が符号化して復号すると元に戻る', () => {
+    for (const char of Object.keys(MORSE_CODE)) {
+      expect(decodeCode(encodeChar(char))).toBe(char)
+    }
   })
 })
 
