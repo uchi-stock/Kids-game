@@ -73,6 +73,11 @@ describe('orientationToGravity', () => {
     expect(orientationToGravity(90, -90)).toEqual({ x: -1, y: 1 })
   })
 
+  it('NaNの軸は傾き無しとして扱い、他方の軸は活かす', () => {
+    expect(orientationToGravity(Number.NaN, 45)).toEqual({ x: 1, y: 0 })
+    expect(orientationToGravity(45, Number.NaN)).toEqual({ x: 0, y: 1 })
+  })
+
   it('null/undefinedを渡しても例外を投げない', () => {
     expect(() => orientationToGravity(null, undefined)).not.toThrow()
     expect(orientationToGravity(null, undefined)).toEqual({ x: 0, y: 0 })
@@ -82,6 +87,11 @@ describe('orientationToGravity', () => {
 describe('dragToGravity', () => {
   it('中心からのドラッグ量を最大距離で正規化する', () => {
     expect(dragToGravity(50, 100, 100)).toEqual({ x: 0.5, y: 1 })
+  })
+
+  it('NaNのドラッグ量や最大距離でもゼロベクトルに寄せる', () => {
+    expect(dragToGravity(Number.NaN, 50, 100)).toEqual({ x: 0, y: 0.5 })
+    expect(dragToGravity(50, 50, Number.NaN)).toEqual({ x: 0, y: 0 })
   })
 
   it('最大距離が0以下なら常にゼロベクトル', () => {
