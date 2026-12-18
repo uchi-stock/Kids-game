@@ -29,6 +29,9 @@ export async function requestOrientationPermission() {
 }
 
 function clamp(value, min, max) {
+  // センサー値が取得できない環境ではNaNが来ることがある。NaNのまま重力へ
+  // 渡すと砂が一切動かなくなるため、その軸は傾き無し（0）として扱う
+  if (Number.isNaN(value)) return 0
   return Math.min(max, Math.max(min, value))
 }
 
