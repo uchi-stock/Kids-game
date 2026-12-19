@@ -71,6 +71,45 @@ describe('mountPendulumMode', () => {
     unmount()
   })
 
+  it('おもりをドラッグすると案内が変わり、離すと理論周期表示に戻る', () => {
+    const { unmount } = mountPendulumMode(container)
+    const canvas = container.querySelector('#pendulum-canvas')
+    // jsdomのgetBoundingClientRectは0のため、canvas実寸と同じ矩形を返す
+    vi.spyOn(canvas, 'getBoundingClientRect').mockReturnValue({
+      left: 0, top: 0, width: canvas.width, height: canvas.height,
+    })
+    const status = container.querySelector('#pendulum-status')
+    // 押していない状態の移動では何も起きない
+    canvas.dispatchEvent(new MouseEvent('pointermove', { clientX: 300, clientY: 200 }))
+    expect(status.textContent).toContain('理論周期')
+    canvas.dispatchEvent(new MouseEvent('pointerdown', { clientX: 300, clientY: 200 }))
+    expect(status.textContent).toBe('このまま指を離すと揺れ始めます')
+    window.dispatchEvent(new MouseEvent('pointerup'))
+    expect(status.textContent).toContain(
+      `約${smallAnglePeriod(1.5).toFixed(2)}秒`,
+    )
+    unmount()
+  })
+
+  it('真横より大きく引いても、ドラッグ角度は80度で止まる', () => {
+    const { unmount } = mountPendulumMode(container)
+    const canvas = container.querySelector('#pendulum-canvas')
+    vi.spyOn(canvas, 'getBoundingClientRect').mockReturnValue({
+      left: 0, top: 0, width: canvas.width, height: canvas.height,
+    })
+    const ctx = canvas.getContext('2d')
+    ctx.arc.mockClear()
+    // 支点（180, 60）の真横・遠くを押すと、角度は上限80度に丸められる
+    canvas.dispatchEvent(new MouseEvent('pointerdown', { clientX: 10000, clientY: 60 }))
+    rafCallbacks[0]()
+    // おもりのarc（半径10+重さ1×6=16）の中心が、80度・紐180pxの位置にある
+    const bob = ctx.arc.mock.calls.find((call) => call[2] === 16)
+    const maxAngle = (80 * Math.PI) / 180
+    expect(bob[0]).toBeCloseTo(180 + 180 * Math.sin(maxAngle), 5)
+    expect(bob[1]).toBeCloseTo(60 + 180 * Math.cos(maxAngle), 5)
+    unmount()
+  })
+
   it('unmount後はアニメーションのコールバックが次を登録しない', () => {
     const { unmount } = mountPendulumMode(container)
     expect(rafCallbacks).toHaveLength(1)
