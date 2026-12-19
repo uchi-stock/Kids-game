@@ -65,4 +65,66 @@ describe('mountSandMode', () => {
     rafCallbacks[0]()
     expect(rafCallbacks).toHaveLength(1)
   })
+  it('傾き許可が拒否されたら、案内を出してドラッグへ切り替える', async () => {
+    window.DeviceOrientationEvent = class {
+      static requestPermission = vi.fn().mockResolvedValue('denied')
+    }
+    const { unmount } = mountSandMode(container)
+    container.querySelector('#enable-tilt').click()
+    await vi.waitFor(() => {
+      expect(container.querySelector('#status').textContent).toContain('許可されませんでした')
+    })
+    expect(container.querySelector('#status').textContent).toContain('ドラッグ')
+    unmount()
+  })
+
+  it('許可後も実数値の傾きイベントが来なければ、ドラッグへ切り替える', async () => {
+    vi.useFakeTimers()
+    try {
+      window.DeviceOrientationEvent = class {
+        static requestPermission = vi.fn().mockResolvedValue('granted')
+      }
+      const { unmount } = mountSandMode(container)
+      container.querySelector('#enable-tilt').click()
+      await vi.waitFor(() => {
+        expect(container.querySelector('#enable-tilt').hidden).toBe(true)
+      })
+      // センサー非搭載環境で1回だけ来るnull値のイベントは受信とみなさない
+      const nullEvent = new Event('deviceorientation')
+      nullEvent.beta = null
+      nullEvent.gamma = null
+      window.dispatchEvent(nullEvent)
+      await vi.advanceTimersByTimeAsync(1500)
+      expect(container.querySelector('#status').textContent).toContain('取得できませんでした')
+      expect(container.querySelector('#status').textContent).toContain('ドラッグ')
+      unmount()
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('実数値の傾きイベントが来れば、時間切れでもドラッグへ切り替えない', async () => {
+    vi.useFakeTimers()
+    try {
+      window.DeviceOrientationEvent = class {
+        static requestPermission = vi.fn().mockResolvedValue('granted')
+      }
+      const { unmount } = mountSandMode(container)
+      container.querySelector('#enable-tilt').click()
+      await vi.waitFor(() => {
+        expect(container.querySelector('#enable-tilt').hidden).toBe(true)
+      })
+      const event = new Event('deviceorientation')
+      event.beta = 10
+      event.gamma = -20
+      window.dispatchEvent(event)
+      await vi.advanceTimersByTimeAsync(1500)
+      expect(container.querySelector('#status').textContent).toContain('傾けて')
+      expect(container.querySelector('#status').textContent).not.toContain('ドラッグ')
+      unmount()
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
 })
