@@ -91,6 +91,30 @@ describe('mountPendulumMode', () => {
     unmount()
   })
 
+  it('ドラッグ中にpointercancelが来たら、離したときと同じくドラッグが終わる', () => {
+    const { unmount } = mountPendulumMode(container)
+    const canvas = container.querySelector('#pendulum-canvas')
+    vi.spyOn(canvas, 'getBoundingClientRect').mockReturnValue({
+      left: 0, top: 0, width: canvas.width, height: canvas.height,
+    })
+    const status = container.querySelector('#pendulum-status')
+    canvas.dispatchEvent(new MouseEvent('pointerdown', { clientX: 300, clientY: 200 }))
+    expect(status.textContent).toBe('このまま指を離すと揺れ始めます')
+    // タッチがスクロール等に奪われた場合はpointerupではなくpointercancelが来る
+    window.dispatchEvent(new MouseEvent('pointercancel'))
+    expect(status.textContent).toContain(
+      `約${smallAnglePeriod(1.5).toFixed(2)}秒`,
+    )
+    // ドラッグ終了後の移動でおもりが引っ張られ続けないこと（80度位置まで行かない）
+    const ctx = canvas.getContext('2d')
+    ctx.arc.mockClear()
+    canvas.dispatchEvent(new MouseEvent('pointermove', { clientX: 10000, clientY: 60 }))
+    rafCallbacks[0]()
+    const bob = ctx.arc.mock.calls.find((call) => call[2] === 16)
+    expect(bob[0]).toBeLessThan(320)
+    unmount()
+  })
+
   it('真横より大きく引いても、ドラッグ角度は80度で止まる', () => {
     const { unmount } = mountPendulumMode(container)
     const canvas = container.querySelector('#pendulum-canvas')

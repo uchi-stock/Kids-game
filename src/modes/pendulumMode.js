@@ -99,18 +99,23 @@ export function mountPendulumMode(container) {
     if (!dragging) return
     state = createPendulumState(angleFromPointer(event.clientX, event.clientY), 0)
   }
-  const onPointerUp = () => {
+  const onPointerEnd = () => {
     if (!dragging) return
     dragging = false
     updateReadout()
   }
   canvas.addEventListener('pointerdown', onPointerDown)
   canvas.addEventListener('pointermove', onPointerMove)
-  window.addEventListener('pointerup', onPointerUp)
+  window.addEventListener('pointerup', onPointerEnd)
+  // タッチがスクロールやシステム操作に奪われるとpointerupではなく
+  // pointercancelが来る。これを拾わないとdraggingが残り、振り子が
+  // 止まったまま案内表示も戻らなくなる
+  window.addEventListener('pointercancel', onPointerEnd)
   cleanupFns.push(() => {
     canvas.removeEventListener('pointerdown', onPointerDown)
     canvas.removeEventListener('pointermove', onPointerMove)
-    window.removeEventListener('pointerup', onPointerUp)
+    window.removeEventListener('pointerup', onPointerEnd)
+    window.removeEventListener('pointercancel', onPointerEnd)
   })
 
   function draw() {
