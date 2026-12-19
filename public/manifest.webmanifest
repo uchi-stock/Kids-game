@@ -1,0 +1,19 @@
+{
+  "background_color": "#05060f",
+  "description": "スマホを傾ける・タップする操作で、砂・振り子・モールス信号の物理現象を楽しむゲーム",
+  "display": "standalone",
+  "icons": [
+    {
+      "purpose": "any",
+      "sizes": "any",
+      "src": "favicon.svg",
+      "type": "image/svg+xml"
+    }
+  ],
+  "lang": "ja",
+  "name": "物理現象シミュレーションゲーム",
+  "scope": ".",
+  "short_name": "物理ゲーム",
+  "start_url": ".",
+  "theme_color": "#05060f"
+}
