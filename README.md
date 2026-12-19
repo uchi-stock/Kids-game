@@ -39,6 +39,7 @@ npm run dev
 
 - `npm run dev`: 開発サーバー起動
 - `npm run build`: 本番ビルド
+- `npm run preview`: 本番ビルドのローカル確認
 - `npm run lint`: ESLintによる静的チェック
 - `npm run test`: Vitestによるユニットテスト
 
