@@ -61,6 +61,9 @@ export function mountMorseMode(container) {
 
   function onPressStart(event) {
     event.preventDefault()
+    // 押したまま別の指で触れる等でpointerdownが重なっても、押下開始時刻と
+    // ビープ音を上書きしない（上書きすると先のoscillatorが止められなくなる）
+    if (pressedAt !== null) return
     pressedAt = performance.now()
     ledEl.classList.add('on')
     startBeep()
@@ -83,7 +86,16 @@ export function mountMorseMode(container) {
       : `ちがうよ。正解は ${result.expected} だよ。`
   }
 
+  // 押下中に「次の問題」「消す」を押したら、押下自体を取り消す。
+  // 残すと、離したときに新しい問題へ符号が入ってしまう
+  function cancelPress() {
+    pressedAt = null
+    ledEl.classList.remove('on')
+    stopBeep()
+  }
+
   function onNext() {
+    cancelPress()
     target = randomLetter()
     input = ''
     statusEl.textContent = ''
@@ -91,6 +103,7 @@ export function mountMorseMode(container) {
   }
 
   function onClear() {
+    cancelPress()
     input = ''
     statusEl.textContent = ''
     render()
@@ -99,6 +112,11 @@ export function mountMorseMode(container) {
   keyButton.addEventListener('pointerdown', onPressStart)
   keyButton.addEventListener('pointerup', onPressEnd)
   keyButton.addEventListener('pointercancel', onPressEnd)
+  // 押したままボタン外へ指をずらして離しても終わるよう、windowでも受ける
+  // （ボタンだけで受けると、ビープ音とLEDが点いたままになる。
+  // 両方に届いてもonPressEnd側で押下中かどうかを見て二重入力を防ぐ）
+  window.addEventListener('pointerup', onPressEnd)
+  window.addEventListener('pointercancel', onPressEnd)
   container.querySelector('#morse-check').addEventListener('click', onCheck)
   container.querySelector('#morse-next').addEventListener('click', onNext)
   container.querySelector('#morse-clear').addEventListener('click', onClear)
@@ -106,6 +124,8 @@ export function mountMorseMode(container) {
 
   return {
     unmount() {
+      window.removeEventListener('pointerup', onPressEnd)
+      window.removeEventListener('pointercancel', onPressEnd)
       stopBeep()
       audioContext?.close()
       container.innerHTML = ''
