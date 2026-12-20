@@ -108,14 +108,15 @@ export function mountSandMode(container) {
 
   function setupDragFallback() {
     let dragging = false
-    const center = { x: canvas.width / 2, y: canvas.height / 2 }
-    const maxDistance = Math.min(canvas.width, canvas.height) / 2
 
     const toGravity = (clientX, clientY) => {
       const rect = canvas.getBoundingClientRect()
-      const x = clientX - rect.left - center.x
-      const y = clientY - rect.top - center.y
-      gravity = dragToGravity(x, y, maxDistance)
+      // canvasはCSSで縮小表示され得る（max-width: 100%）ため、中心と
+      // 最大距離はcanvasのピクセル寸法ではなく表示寸法（rect）で測る。
+      // ずれると、見た目の中心を押しても重力が偏ってしまう
+      const x = clientX - rect.left - rect.width / 2
+      const y = clientY - rect.top - rect.height / 2
+      gravity = dragToGravity(x, y, Math.min(rect.width, rect.height) / 2)
     }
 
     const onPointerDown = (event) => {
@@ -133,10 +134,13 @@ export function mountSandMode(container) {
     canvas.addEventListener('pointerdown', onPointerDown)
     canvas.addEventListener('pointermove', onPointerMove)
     window.addEventListener('pointerup', onPointerUp)
+    // ブラウザ都合でpointerupが来ない場合もドラッグを終わらせる
+    window.addEventListener('pointercancel', onPointerUp)
     cleanupFns.push(() => {
       canvas.removeEventListener('pointerdown', onPointerDown)
       canvas.removeEventListener('pointermove', onPointerMove)
       window.removeEventListener('pointerup', onPointerUp)
+      window.removeEventListener('pointercancel', onPointerUp)
     })
   }
 
