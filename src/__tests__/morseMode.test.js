@@ -76,4 +76,34 @@ describe('mountMorseMode', () => {
     unmount()
     expect(container.innerHTML).toBe('')
   })
+
+  it('押したままボタン外で離しても入力が確定し、LEDが消える', () => {
+    const { unmount } = mountMorseMode(container)
+    container.querySelector('#morse-key').dispatchEvent(new Event('pointerdown'))
+    now += 100
+    window.dispatchEvent(new Event('pointerup'))
+    expect(container.querySelector('#morse-input').textContent).toContain('.（E）')
+    expect(container.querySelector('#morse-led').classList.contains('on')).toBe(false)
+    unmount()
+    // unmount後はwindowのpointerupに反応しない
+    window.dispatchEvent(new Event('pointerup'))
+  })
+
+  it('押下中のpointerdownの重なりと「次の問題」で符号が混入しない', () => {
+    const { unmount } = mountMorseMode(container)
+    const key = container.querySelector('#morse-key')
+    key.dispatchEvent(new Event('pointerdown'))
+    now += 300
+    key.dispatchEvent(new Event('pointerdown'))
+    key.dispatchEvent(new Event('pointerup'))
+    // 最初の押下からの時間（300ms）で長点になる
+    expect(container.querySelector('#morse-input').textContent).toContain('-（T）')
+    key.dispatchEvent(new Event('pointerdown'))
+    container.querySelector('#morse-next').click()
+    now += 100
+    window.dispatchEvent(new Event('pointerup'))
+    expect(container.querySelector('#morse-input').textContent).toContain('（なし）')
+    expect(container.querySelector('#morse-led').classList.contains('on')).toBe(false)
+    unmount()
+  })
 })
