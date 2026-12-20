@@ -127,4 +127,50 @@ describe('mountSandMode', () => {
     }
   })
 
+  // canvasがCSSで半分に縮小表示されている状態を再現し、描かれた砂の位置を返す
+  function mountWithScaledCanvas() {
+    delete window.DeviceOrientationEvent
+    const instance = mountSandMode(container)
+    const canvas = container.querySelector('#canvas')
+    canvas.getBoundingClientRect = () => ({
+      left: 0, top: 0, width: canvas.width / 2, height: canvas.height / 2,
+    })
+    const sandPositions = () =>
+      ctx.fillRect.mock.calls.slice(2).map(([x, y]) => `${x},${y}`).sort()
+    return { ...instance, canvas, sandPositions }
+  }
+
+  const pointer = (type, clientX, clientY) => {
+    const event = new Event(type)
+    event.clientX = clientX
+    event.clientY = clientY
+    return event
+  }
+
+  it('縮小表示でも見た目の中心を押せば重力は偏らず砂が動かない', () => {
+    const { canvas, sandPositions, unmount } = mountWithScaledCanvas()
+    const before = sandPositions()
+    ctx.fillRect.mockClear()
+    // 表示寸法（180x300）の中心。canvasピクセル寸法の中心（180,300）ではない
+    canvas.dispatchEvent(pointer('pointerdown', canvas.width / 4, canvas.height / 4))
+    rafCallbacks[0]()
+    expect(sandPositions()).toEqual(before)
+    unmount()
+  })
+
+  it('pointercancelの後は、押していない移動で重力が変わらない', () => {
+    const { canvas, sandPositions, unmount } = mountWithScaledCanvas()
+    // 右下を押して重力を右下へ向けた直後にキャンセルし、左上へ移動する
+    canvas.dispatchEvent(pointer('pointerdown', canvas.width / 2, canvas.height / 2))
+    window.dispatchEvent(new Event('pointercancel'))
+    canvas.dispatchEvent(pointer('pointermove', 0, 0))
+    ctx.fillRect.mockClear()
+    rafCallbacks[0]()
+    const positions = sandPositions().map((pos) => pos.split(',').map(Number))
+    // 初期の砂は右下の塊（x>=258）。重力が左上へ変わっていれば左・上へ動く
+    expect(Math.min(...positions.map(([x]) => x))).toBeGreaterThanOrEqual(258)
+    expect(Math.min(...positions.map(([, y]) => y))).toBeGreaterThanOrEqual(498)
+    unmount()
+  })
+
 })
