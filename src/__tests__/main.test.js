@@ -66,4 +66,12 @@ describe('main（モード切り替え）', () => {
     expect(document.querySelector('#mode-container #canvas')).not.toBeNull()
     expect(navButtons[0].getAttribute('aria-current')).toBe('true')
   })
+
+  it('表示中のモードをもう一度押しても作り直さない（状態を保つ）', () => {
+    const canvasBefore = document.querySelector('#mode-container #canvas')
+    navButtons[0].click()
+    // 同じcanvas要素のまま＝unmount・再マウントされていない
+    expect(document.querySelector('#mode-container #canvas')).toBe(canvasBefore)
+    expect(navButtons[0].getAttribute('aria-current')).toBe('true')
+  })
 })

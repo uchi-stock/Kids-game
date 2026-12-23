@@ -21,6 +21,9 @@ const modeContainer = app.querySelector('#mode-container')
 let activeMode = null
 
 function switchMode(mode) {
+  // 表示中のモードをもう一度押しても作り直さない（砂の配置やモールスの
+  // 入力途中など、そのモードの状態が消えてしまうため）
+  if (activeMode?.id === mode.id) return
   if (activeMode) activeMode.instance.unmount()
   for (const button of nav.querySelectorAll('button')) {
     button.setAttribute('aria-current', String(button.dataset.modeId === mode.id))
