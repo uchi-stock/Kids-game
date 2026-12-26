@@ -30,14 +30,18 @@ describe('main（モード切り替え）', () => {
     navButtons = [...document.querySelectorAll('#mode-nav button')]
   })
 
-  it('初期表示では砂ステージが開き、ナビに3モードが並ぶ', () => {
+  it('初期表示では砂ステージが開き、ナビに5モードが並ぶ', () => {
     expect(navButtons.map((button) => button.textContent)).toEqual([
       '砂ステージ',
       '振り子検証',
       'モールス練習',
+      '砂鉄と磁石',
+      '水ステージ',
     ])
     expect(navButtons.map((button) => button.getAttribute('aria-current'))).toEqual([
       'true',
+      'false',
+      'false',
       'false',
       'false',
     ])
@@ -49,6 +53,8 @@ describe('main（モード切り替え）', () => {
     expect(navButtons.map((button) => button.getAttribute('aria-current'))).toEqual([
       'false',
       'true',
+      'false',
+      'false',
       'false',
     ])
     expect(document.querySelector('#mode-container #canvas')).toBeNull()

@@ -2,11 +2,15 @@ import './style.css'
 import { mountSandMode } from './modes/sandMode.js'
 import { mountPendulumMode } from './modes/pendulumMode.js'
 import { mountMorseMode } from './modes/morseMode.js'
+import { mountMagnetMode } from './modes/magnetMode.js'
+import { mountWaterMode } from './modes/waterMode.js'
 
 const MODES = [
   { id: 'sand', label: '砂ステージ', mount: mountSandMode },
   { id: 'pendulum', label: '振り子検証', mount: mountPendulumMode },
   { id: 'morse', label: 'モールス練習', mount: mountMorseMode },
+  { id: 'magnet', label: '砂鉄と磁石', mount: mountMagnetMode },
+  { id: 'water', label: '水ステージ', mount: mountWaterMode },
 ]
 
 const app = document.querySelector('#app')
