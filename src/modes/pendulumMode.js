@@ -1,4 +1,5 @@
-import { bobPosition, createPendulumState, smallAnglePeriod, stepPendulum } from '../sim/pendulum.js'
+import { bobPosition, createPendulumState, equilibriumAngleFromTilt, smallAnglePeriod, stepPendulum } from '../sim/pendulum.js'
+import { isDeviceOrientationSupported, orientationToGravity, requestOrientationPermission } from '../input/tiltInput.js'
 
 const CANVAS_WIDTH = 360
 const CANVAS_HEIGHT = 480
@@ -36,6 +37,7 @@ export function mountPendulumMode(container) {
           <input id="length-slider" type="range" min="${LENGTH_MIN}" max="${LENGTH_MAX}" step="0.1" value="${LENGTH_DEFAULT}" />
         </label>
         <p id="pendulum-status">おもりをドラッグして離すと揺れ始めます</p>
+        <button id="enable-pendulum-tilt" type="button">傾きで揺らす操作を有効にする</button>
       </div>
     </div>
   `
@@ -47,13 +49,42 @@ export function mountPendulumMode(container) {
   const massValueEl = container.querySelector('#mass-value')
   const lengthValueEl = container.querySelector('#length-value')
   const statusEl = container.querySelector('#pendulum-status')
+  const enableTiltButton = container.querySelector('#enable-pendulum-tilt')
 
   let mass = MASS_DEFAULT
   let length = LENGTH_DEFAULT
   let state = createPendulumState(0.4)
   let dragging = false
   let disposed = false
+  let equilibriumAngle = 0
   const cleanupFns = []
+
+  // スマホを傾けると、その場で振り子の実効鉛直（釣り合いの角度）が傾き、
+  // 新しい鉛直へ向かって揺れ出す（#2の決定: 傾ける操作で外力を与える入力方式）
+  function setupTiltInput() {
+    if (!isDeviceOrientationSupported()) {
+      enableTiltButton.hidden = true
+      return
+    }
+
+    const onClick = async () => {
+      const granted = await requestOrientationPermission()
+      if (!granted) return
+      enableTiltButton.hidden = true
+
+      const handleOrientation = (event) => {
+        // センサー非搭載環境でも、beta/gammaがnullのdeviceorientationイベントが
+        // 発火することがある（sandModeと同様の既知の制約）。実数値のときのみ反映する
+        if (typeof event.beta !== 'number' || typeof event.gamma !== 'number') return
+        const { x } = orientationToGravity(event.beta, event.gamma)
+        equilibriumAngle = equilibriumAngleFromTilt(x)
+      }
+      window.addEventListener('deviceorientation', handleOrientation)
+      cleanupFns.push(() => window.removeEventListener('deviceorientation', handleOrientation))
+    }
+    enableTiltButton.addEventListener('click', onClick)
+    cleanupFns.push(() => enableTiltButton.removeEventListener('click', onClick))
+  }
 
   function updateReadout() {
     massValueEl.textContent = mass.toFixed(1)
@@ -150,12 +181,13 @@ export function mountPendulumMode(container) {
   function tick() {
     if (disposed) return
     if (!dragging) {
-      state = stepPendulum(state, { length, mass }, dt)
+      state = stepPendulum(state, { length, mass, equilibriumAngle }, dt)
     }
     draw()
     requestAnimationFrame(tick)
   }
 
+  setupTiltInput()
   updateReadout()
   draw()
   requestAnimationFrame(tick)

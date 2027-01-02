@@ -36,6 +36,7 @@ describe('mountPendulumMode', () => {
     container.remove()
     vi.restoreAllMocks()
     vi.unstubAllGlobals()
+    delete window.DeviceOrientationEvent
   })
 
   it('初期表示で重さ・紐の長さ・理論周期が出る', () => {
@@ -140,5 +141,53 @@ describe('mountPendulumMode', () => {
     unmount()
     rafCallbacks[0]()
     expect(rafCallbacks).toHaveLength(1)
+  })
+
+  // 傾ける操作で振り子へ外力を与える入力（issue #2の決定事項）。
+  // センサー自体のフォールバック仕様はsandMode.test.jsで検証済みのため、
+  // ここでは傾けるとおもりが動き出すことだけを見る
+  describe('傾ける操作（#2）', () => {
+    it('傾きセンサー非対応の環境では、傾きボタンを隠す', () => {
+      delete window.DeviceOrientationEvent
+      const { unmount } = mountPendulumMode(container)
+      expect(container.querySelector('#enable-pendulum-tilt').hidden).toBe(true)
+      unmount()
+    })
+
+    it('傾きセンサー対応の環境では、傾きボタンを出す', () => {
+      window.DeviceOrientationEvent = class {}
+      const { unmount } = mountPendulumMode(container)
+      expect(container.querySelector('#enable-pendulum-tilt').hidden).toBe(false)
+      unmount()
+    })
+
+    it('許可して傾けると、鉛直で落ち着いていたおもりが新しい釣り合い角へ揺れ出す', async () => {
+      window.DeviceOrientationEvent = class {
+        static requestPermission = vi.fn().mockResolvedValue('granted')
+      }
+      const { unmount } = mountPendulumMode(container)
+      container.querySelector('#enable-pendulum-tilt').click()
+      await vi.waitFor(() => {
+        expect(container.querySelector('#enable-pendulum-tilt').hidden).toBe(true)
+      })
+
+      // 傾きを与える前に、十分減衰させて鉛直（x=中心）付近へ落ち着かせる
+      for (let i = 0; i < 6000; i++) rafCallbacks[0]()
+      const canvas = container.querySelector('#pendulum-canvas')
+      const ctx = canvas.getContext('2d')
+      const settledArc = ctx.arc.mock.calls.findLast((call) => call[2] === 16)
+      expect(Math.abs(settledArc[0] - canvas.width / 2)).toBeLessThan(1)
+
+      // 右へ最大まで傾けると、実効鉛直が右へずれ、おもりもそちらへ揺れ出す
+      const event = new Event('deviceorientation')
+      event.beta = 0
+      event.gamma = 45
+      window.dispatchEvent(event)
+      for (let i = 0; i < 60; i++) rafCallbacks[0]()
+      const tiltedArc = ctx.arc.mock.calls.findLast((call) => call[2] === 16)
+
+      expect(tiltedArc[0]).toBeGreaterThan(settledArc[0] + 5)
+      unmount()
+    })
   })
 })
