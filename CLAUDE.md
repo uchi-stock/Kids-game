@@ -14,5 +14,5 @@
 
 ## CI/CD構成
 
-- `reusable-ci.yml`（`packages: '[{"dir":".","build":true,"node_version":"22"}]'`、`enable_standards_check: true`、`enable_dead_link_check: true`）でlint・test・buildと、dev-standards submoduleへのsymlink整合性チェック・ドキュメント間（README.md・CLAUDE.md）のリンク切れチェックを実行し、成功後は自動でsquash mergeされる
+- `reusable-ci.yml`（`packages: '[{"dir":".","build":true,"node_version":"22"}]'`、`enable_standards_check: true`、`enable_dead_link_check: true`、`enable_dependency_risk_summary: true`、`enable_dependency_risk_gating: true`、`enable_agent_config_check: true`）でlint・test・buildと、dev-standards submoduleへのsymlink整合性チェック・ドキュメント間（README.md・CLAUDE.md）のリンク切れチェック・依存更新PRのリスク判定（highは自動マージせず人の確認を残す）・AIコーディングツール設定ファイルの改ざん検知を実行し、成功後は自動でsquash mergeされる（[bamiyanapp/dev-standards#645](https://github.com/bamiyanapp/dev-standards/issues/645)系、Issue #27）
 - `reusable-cd.yml`（semantic-releaseによるバージョン管理）は導入していない。デプロイは独立した`deploy.yml`（mainへのpushトリガー）が担う
