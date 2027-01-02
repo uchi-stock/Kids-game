@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { bobPosition, createPendulumState, smallAnglePeriod, stepPendulum } from '../sim/pendulum.js'
+import {
+  bobPosition,
+  createPendulumState,
+  equilibriumAngleFromTilt,
+  smallAnglePeriod,
+  stepPendulum,
+} from '../sim/pendulum.js'
 
 function simulatePeriod(length, mass, initialAngle, dt = 1 / 240, maxSeconds = 10) {
   let state = createPendulumState(initialAngle)
@@ -61,6 +67,43 @@ describe('stepPendulum', () => {
     }
 
     expect(Math.abs(heavy.angle)).toBeGreaterThan(Math.abs(light.angle))
+  })
+})
+
+describe('stepPendulum（equilibriumAngle、#2: 傾ける操作での外力）', () => {
+  it('鉛直で静止していても、実効鉛直が傾くとその場で揺れ始める', () => {
+    const state = createPendulumState(0, 0)
+    const next = stepPendulum(state, { length: 1, mass: 1, dragCoefficient: 0, equilibriumAngle: 0.3 }, 1 / 60)
+    expect(next.angularVelocity).not.toBeCloseTo(0)
+  })
+
+  it('実効鉛直の角度と振り子の角度が一致していれば、釣り合って動かない', () => {
+    const state = createPendulumState(0.3, 0)
+    const next = stepPendulum(state, { length: 1, mass: 1, dragCoefficient: 0, equilibriumAngle: 0.3 }, 1 / 60)
+    expect(next.angle).toBeCloseTo(0.3)
+    expect(next.angularVelocity).toBeCloseTo(0)
+  })
+
+  it('equilibriumAngleを省略すると、従来どおり鉛直（0）が釣り合い点になる', () => {
+    const state = createPendulumState(0, 0)
+    const next = stepPendulum(state, { length: 1, mass: 1, dragCoefficient: 0 }, 1 / 60)
+    expect(next.angularVelocity).toBeCloseTo(0)
+  })
+})
+
+describe('equilibriumAngleFromTilt', () => {
+  it('傾き0では実効鉛直角度も0', () => {
+    expect(equilibriumAngleFromTilt(0)).toBe(0)
+  })
+
+  it('右へ最大まで傾けると、実効鉛直角度も正の最大値になる', () => {
+    const angle = equilibriumAngleFromTilt(1)
+    expect(angle).toBeCloseTo((45 * Math.PI) / 180)
+  })
+
+  it('左へ最大まで傾けると、実効鉛直角度は負の最大値になる', () => {
+    const angle = equilibriumAngleFromTilt(-1)
+    expect(angle).toBeCloseTo(-(45 * Math.PI) / 180)
   })
 })
 
