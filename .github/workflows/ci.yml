@@ -16,11 +16,14 @@ permissions:
 
 jobs:
   ci:
-    uses: bamiyanapp/dev-standards/.github/workflows/reusable-ci.yml@v2.27.0
+    uses: bamiyanapp/dev-standards/.github/workflows/reusable-ci.yml@v2.322.1
     with:
       # 単一パッケージ（リポジトリルート直下、Vite + Vanilla JS）構成のため、
       # frontend/backend固定ジョブではなくpackagesモードで実行する。
       packages: '[{"dir":".","build":true,"node_version":"22"}]'
+      # eslint-rules-check等、packagesモードに未対応でfrontend_dir（既定"frontend"）を
+      # 直接参照するジョブのworking-directoryを、実際の構成（ルート直下）に合わせる。
+      frontend_dir: "."
       # dev-standards submoduleへのsymlink（commitlint.config.cjs等）の
       # 欠落・リンク切れ・.gitignoreの内容乖離をCIで検知する。
       # 副作用として、他のテストジョブのcheckoutもsubmoduleを取得するように
@@ -30,5 +33,13 @@ jobs:
       # ファイルを指しているかを検証する（bamiyanapp/dev-standards#603）。
       enable_dead_link_check: true
       dead_link_check_paths: "README.md\nCLAUDE.md"
+      # 以下3つは参照タグv2.322.1では既定trueだが、将来の既定値変更の
+      # 影響を受けないよう明示する（Issue #27の決定事項）。
+      # 依存更新PRのリスク判定（major/minor/patch等）をPRコメントへ投稿する。
+      enable_dependency_risk_summary: true
+      # risk_levelがhighのPRはmerge jobによる自動マージを行わず、人の確認に残す。
+      enable_dependency_risk_gating: true
+      # AIコーディングツールの設定ファイル改ざん（AI Hulud対策）を検知する。
+      enable_agent_config_check: true
     secrets:
       BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
